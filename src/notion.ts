@@ -9,7 +9,6 @@ import {
   BlockObjectResponse,
   QueryDatabaseParameters,
   PartialPageObjectResponse,
-  ListBlockChildrenResponse,
   GetPageResponse
 } from '@notionhq/client/build/src/api-endpoints'
 
@@ -124,9 +123,9 @@ async function getBlockChildren(
   block_id: string,
   options: APIRequestOptions = API_REQUEST_DEFAULT_OPTIONS,
 ): Promise<Block[]> {
-  let blocks: ListBlockChildrenResponse;
+  let blocks: BlockObjectResponse[];
   try {
-    blocks = await client.blocks.children.list({ block_id })
+    blocks = await collectPaginatedAPI(client.blocks.children.list, { block_id })
   } catch(err:any){
     if (err.status == 502 || err.status == 500){
       const attemptsLeft = options.attempts - 1;
@@ -140,7 +139,7 @@ async function getBlockChildren(
     throw err
   }
   const fullBlocks: Block[] = []
-  for (const block of blocks.results) {
+  for (const block of blocks) {
     if (!isFullBlock(block)) {
       console.log('non full', block)
       throw new Error('Found non-full block')
